@@ -48,6 +48,72 @@ export function validateRoster(picks, pool) {
 }
 
 /**
+ * The round the 2x page should open on: the earliest round whose lock is
+ * still in the future — that's the round open for picking right now. A round
+ * with no lock set counts as still open. If every round has locked, the last
+ * round (so the page shows the most recent state rather than nothing).
+ * Lock comparison is lexicographic on ISO strings, the same comparison the
+ * save path and the pages already use (`now >= lock` means locked).
+ * @param {string[]} roundIds round ids in contest order
+ * @param {Object<string,string|null>} roundLocks round id -> lock ISO string
+ * @param {string} nowIso current time as an ISO string
+ * @returns {string|null} the default round id (null when there are no rounds)
+ */
+export function defaultRoundId(roundIds, roundLocks, nowIso) {
+	if (!Array.isArray(roundIds) || roundIds.length === 0) return null;
+	const now = nowIso || new Date().toISOString();
+	for (const r of roundIds) {
+		const lock = roundLocks?.[r];
+		if (!lock || now < lock) return r;
+	}
+	return roundIds[roundIds.length - 1];
+}
+
+/**
+ * State for the layout's status strip: which round the contest is on and
+ * when it locks — or that every round has locked. Only rounds with teams
+ * playing count as rounds of the contest (teamsByRound): a round with no
+ * teams (the unused shadow SB, whose seed lock is a far-future placeholder)
+ * must not read as "current". Which open round is current is decided by
+ * defaultRoundId — this helper only adds the all-locked state on top of it.
+ * @param {string[]} roundIds round ids in contest order
+ * @param {Object<string,string|null>} roundLocks round id -> lock ISO string
+ * @param {Object<string,string[]>} teamsByRound round id -> team abbrs playing
+ * @param {string} nowIso current time as an ISO string
+ * @returns {{kind:'open', roundId:string, lock:string|null} |
+ *           {kind:'locked', roundId:string, lock:string|null} | null}
+ *   null when no round is in play (strip hidden)
+ */
+export function statusStripState(roundIds, roundLocks, teamsByRound, nowIso) {
+	const ids = (roundIds || []).filter(
+		(id) => !teamsByRound || (teamsByRound[id] || []).length > 0
+	);
+	if (ids.length === 0) return null;
+	const now = nowIso || new Date().toISOString();
+	const allLocked = ids.every((id) => roundLocks?.[id] && now >= roundLocks[id]);
+	if (allLocked) {
+		const last = ids[ids.length - 1];
+		return { kind: 'locked', roundId: last, lock: roundLocks?.[last] || null };
+	}
+	const current = defaultRoundId(ids, roundLocks, now);
+	return { kind: 'open', roundId: current, lock: roundLocks?.[current] || null };
+}
+
+/**
+ * Display label for a team's matchup in one week, from that week's games.
+ * @param {string} team NFL team abbreviation
+ * @param {Array<{home:string,away:string}>} games the week's games
+ * @returns {string} "vs XXX" (home), "@ XXX" (away), or "Bye" (no game)
+ */
+export function opponentLabel(team, games) {
+	for (const g of games || []) {
+		if (g.home === team) return `vs ${g.away}`;
+		if (g.away === team) return `@ ${g.home}`;
+	}
+	return 'Bye';
+}
+
+/**
  * Repeat-doubler rule (fixed: each player can be doubled only ONCE per entrant).
  * Given ONE entrant's doubler picks, returns the id of the OTHER round in which
  * `playerId` was already doubled, or null when doubling him in `round` is legal.

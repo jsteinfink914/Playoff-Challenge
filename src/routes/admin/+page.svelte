@@ -22,7 +22,7 @@
 	];
 </script>
 
-<h1>Admin</h1>
+<h1>Rules & Settings</h1>
 <p class="muted">This page is <strong>read-only</strong> — it shows the contest's current settings and scoring for everyone to see. There is nothing to change here.</p>
 
 <div class="card">

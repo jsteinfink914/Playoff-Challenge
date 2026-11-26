@@ -41,6 +41,17 @@ header.topbar nav a.active { color: var(--accent); }
 }
 
 main { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+
+/* Slim strip under the header on every page: current round + next 2x lock
+   (or the all-locked state). Rendered by the layout from /api/pool data. */
+.status-strip {
+	background: var(--panel); color: var(--muted); font-size: 13px;
+	text-align: center; padding: 6px 16px; border-bottom: 1px solid var(--line);
+}
+
+/* Tables scroll sideways inside their card/wrapper — the page itself never
+   scrolls horizontally on a phone. */
+.scroll-x { overflow-x: auto; }
 h1 { font-size: 24px; margin: 6px 0 10px; }
 h2 { font-size: 18px; margin: 22px 0 8px; }
 p.muted, .muted { color: var(--muted); }
@@ -55,6 +66,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: right; }
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+tr.leader td { background: rgba(245, 181, 63, 0.06); }
 tr.me td { background: rgba(245, 181, 63, 0.08); }
 .total { font-weight: 800; color: var(--accent); }
 
@@ -113,6 +125,7 @@ label { display: block; font-weight: 600; margin: 10px 0 4px; }
 .roster-list { list-style: none; margin: 6px 0; padding: 0; }
 .roster-list li { padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
 .roster-list .pts { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.roster-list .pos { color: var(--muted); font-size: 12px; font-weight: 700; }
 
 @media (max-width: 560px) {
 	th, td { padding: 7px 5px; font-size: 13px; }

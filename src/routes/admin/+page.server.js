@@ -1,4 +1,5 @@
-// Public, read-only contest info for the Admin page. No admin key is involved:
+// Public, read-only contest info for the Rules page (route /admin). No admin
+// key is involved:
 // this load returns ONLY public fields (lock times, the repeat-doubler rule,
 // round labels) straight from the server-side store. All writes stay behind
 // the key-gated /api/admin/* endpoints, which this page no longer calls.

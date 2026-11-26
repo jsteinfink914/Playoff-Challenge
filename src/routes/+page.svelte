@@ -41,6 +41,7 @@
 {#snippet doublerGrid(rows)}
 	<h2>2x picks</h2>
 	<p class="muted small">A ✓ means the double-points pick is in for a round still to come — who it is stays secret. Once a round locks, the cell shows who they doubled and what that player scored.</p>
+	<div class="scroll-x">
 	<table>
 		<thead><tr><th>Name</th>{#each rounds as r}<th>{r.label}</th>{/each}</tr></thead>
 		<tbody>
@@ -62,6 +63,7 @@
 			{/each}
 		</tbody>
 	</table>
+	</div>
 {/snippet}
 
 <h1>Leaderboard</h1>
@@ -80,6 +82,7 @@
 	{#if data.entrants.length === 0}
 		<p class="muted">Nobody's in yet. Be the first — <a href="/enter">enter here</a>.</p>
 	{:else}
+		<div class="scroll-x">
 		<table>
 			<thead><tr><th>Name</th><th>Roster in?</th></tr></thead>
 			<tbody>
@@ -91,6 +94,7 @@
 				{/each}
 			</tbody>
 		</table>
+		</div>
 		{@render doublerGrid(data.entrants)}
 	{/if}
 {:else}
@@ -98,11 +102,12 @@
 	{#if data.standings.length === 0}
 		<p class="muted">No entrants.</p>
 	{:else}
+		<div class="scroll-x">
 		<table>
 			<thead><tr><th>#</th><th>Name</th>{#each rounds as r}<th>{r.label}</th>{/each}<th>Total</th></tr></thead>
 			<tbody>
 				{#each data.standings as row, i}
-					<tr class:me={me && me.id === row.entrantId}>
+					<tr class:me={me && me.id === row.entrantId} class:leader={i === 0}>
 						<td>{i + 1}</td>
 						<td>
 							<a href={'#'} on:click|preventDefault={() => (expanded = expanded === row.entrantId ? null : row.entrantId)}>{row.name}</a>
@@ -115,7 +120,7 @@
 							<ul class="roster-list">
 								{#each row.roster as p}
 									<li>
-										<span>{p.position} {p.name} <span class="muted">({p.team})</span>
+										<span><span class="pos">{p.position}</span> {p.name} <span class="muted">{p.team}</span>
 											{#each p.doubledRounds as r}<span class="badge">2x {r}</span>{/each}
 										</span>
 										<span class="pts">{#each rounds as r, ri}{#if ri > 0} · {/if}{r.short} {fmt(p.pointsByRound[r.id])}{/each}</span>
@@ -127,6 +132,7 @@
 				{/each}
 			</tbody>
 		</table>
+		</div>
 		{@render doublerGrid(data.standings)}
 	{/if}
 {/if}

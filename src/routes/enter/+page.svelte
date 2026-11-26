@@ -62,7 +62,8 @@
 	$: locked = pool?.locks?.rosterLocked;
 </script>
 
-<h1>Enter / Build Your Roster</h1>
+<h1>Enter</h1>
+<h2 style="margin-top:0">Build your roster</h2>
 <p class="muted">One player from <strong>each</strong> of the 14 playoff teams: 3 QB · 4 RB · 4 WR · 3 TE. No kickers, no defenses. Most total points across all four rounds wins.</p>
 
 {#if !pool}

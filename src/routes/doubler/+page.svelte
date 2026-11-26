@@ -1,12 +1,15 @@
 <script>
 	import { onMount } from 'svelte';
 	import { ROUNDS } from '$lib/config.js';
+	import { defaultRoundId } from '$lib/core.js';
 
 	let pool = null;
 	let me = null;
 	let myPicks = [];
 	let doublers = {};
 	let round = 'WC';
+	let matchups = {};
+	let matchupsFor = null;
 	let msg = '';
 	let error = '';
 	let saving = false;
@@ -15,6 +18,9 @@
 		try { me = JSON.parse(localStorage.getItem('pc_entrant') || 'null'); } catch { me = null; }
 		const res = await fetch('/api/pool');
 		pool = await res.json();
+		// Open on the round that's actually current: the earliest round whose
+		// lock hasn't passed yet (fallback until the pool arrives is WC).
+		round = defaultRoundId((pool.rounds || ROUNDS).map((r) => r.id), pool?.locks?.roundLocks, new Date().toISOString()) || round;
 		if (me) {
 			const r = await fetch(`/api/roster?entrantId=${encodeURIComponent(me.id)}&pin=${encodeURIComponent(me.pin)}`);
 			if (r.ok) {
@@ -41,6 +47,22 @@
 		return r ? rounds.find((x) => x.id === r)?.label || r : null;
 	}
 
+	// Opponent + projection for the viewed round's week (display only).
+	// Loaded per selected round; any failure leaves matchups empty and the
+	// player buttons simply show a dash — picking is never affected.
+	async function loadMatchups(r) {
+		matchupsFor = r;
+		matchups = {};
+		try {
+			const res = await fetch(`/api/doubler/matchups?round=${encodeURIComponent(r)}`);
+			if (res.ok) {
+				const d = await res.json();
+				if (matchupsFor === r) matchups = d.players || {};
+			}
+		} catch { /* display-only data: keep dashes */ }
+	}
+	$: if (pool && round !== matchupsFor) loadMatchups(round);
+
 	async function choose(playerId) {
 		saving = true; msg = ''; error = '';
 		const res = await fetch('/api/doubler', {
@@ -55,7 +77,7 @@
 	}
 </script>
 
-<h1>Weekly 2x Pick</h1>
+<h1>2x Pick</h1>
 <p class="muted">Each round, pick ONE player from your roster to score <strong>double</strong> that round. His team has to be playing that round. You can change it until the round locks. Each player can be doubled only <strong>once</strong> all playoffs — once you've used a player as your 2x in a round, he can't be doubled again in another round.</p>
 
 {#if !pool}
@@ -78,17 +100,20 @@
 	<div class="player-grid">
 		{#each eligible as p}
 			{@const usedIn = usedElsewhere(p.id)}
+			{@const m = matchups[p.id]}
 			<button class="player" class:selected={current === p.id} disabled={roundLocked || saving || !!usedIn} on:click={() => choose(p.id)}>
-				<span class="pos">{p.position} · {p.team}</span> {p.name}
+				<span class="pos">{p.position}</span> {p.name} <span class="muted">{p.team}</span>
 				{#if current === p.id}<span class="badge">2x</span>{/if}
+				<span class="matchup-line">{#if m}{m.opponent}{#if m.projPts != null} · proj {m.projPts.toFixed(1)}{/if}{:else}—{/if}</span>
 				{#if usedIn}<span class="used-note">already doubled in {usedIn}</span>{/if}
 			</button>
 		{/each}
 	</div>
 	{#if eligible.length === 0}<p class="muted">None of your players' teams are playing this round.</p>{/if}
-	<p class="muted small">Greyed-out rounds, eliminated teams and bye teams simply aren't listed — only players actually playing this round can be doubled.</p>
+	<p class="muted small">Projections use this contest's scoring. Players on a bye show “Bye” with no projection — they can't score that round.</p>
 {/if}
 
 <style>
 	.used-note { display: block; color: var(--muted); font-size: 12px; font-weight: 600; margin-top: 2px; }
+	.matchup-line { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 </style>
